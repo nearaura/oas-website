@@ -56,7 +56,7 @@ pnpm exec tsx scripts/reindex-main.ts <published-commit>
 caddy run --config .\Caddyfile
 ```
 
-## Cloudflare Workers/Pages + Docker 后端部署
+## 静态站点与 Docker 后端部署
 
 生产环境可以将公开文档部署到 Cloudflare Workers 或 Cloudflare Pages，将 Tina 后端和 MongoDB 部署到自己的服务器。
 
@@ -112,7 +112,34 @@ GITHUB_BRANCH=tina
 
 这样浏览器仍然以 Cloudflare Pages 域名访问 Tina，Cookie 和认证请求保持同源。
 
-### 3. Docker 后端
+### 3. 腾讯云 EdgeOne Pages / Makers
+
+EdgeOne Pages 可以继续托管 `dist/client` 静态页面，并通过 Edge Functions 将 TinaCMS 的后台 API 转发到现有 Node 后端。仓库已提供以下两个路由：
+
+- `edge-functions/api/tina/[[default]].js` → `/api/tina/*`
+- `edge-functions/tina-island/[[default]].js` → `/tina-island/*`
+
+EdgeOne 项目需要从包含这两个目录的仓库版本构建，不能只上传 `dist/client` 静态文件。构建设置沿用 Pages：
+
+```text
+构建命令: pnpm install --frozen-lockfile && pnpm build
+输出目录: dist/client
+Node.js: 24
+```
+
+在 EdgeOne 项目设置的「环境变量」中设置 `TINA_PUBLIC_IS_LOCAL=false`、`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`、`GITHUB_BRANCH=tina` 和 `BACKEND_ORIGIN=https://tina.onmyojiautoscript.cn`。变量变更在下次部署时生效。后端地址只填写 HTTPS 源站，不带接口路径。
+
+不要把 `CLERK_SECRET_KEY`、`MONGODB_URI`、GitHub 私密令牌或数据库凭据设置到 EdgeOne 前端/函数项目；这些只留在运行 `server.ts` 的阿里云后端。Edge Functions 会将授权请求头和 Cookie 转发给该 HTTPS 后端，并对 API 与 island 响应禁用缓存。
+
+将 `tina.onmyojiautoscript.cn` 解析到阿里云后端，放行 TCP 80 和 443，在服务器启动 Caddy：
+
+```bash
+sudo docker compose -f docker/docker-compose.yml -f docker/docker-compose.https.yml --env-file .env.production up -d --no-deps caddy
+```
+
+Caddy 自动申请和续期证书，通过 Docker 网络连接 `backend:4322`，并只对外提供 Tina API 和预览接口。已离线导入 Caddy 镜像的服务器可以通过 `CADDY_IMAGE` 指定本地镜像。匿名请求 `https://tina.onmyojiautoscript.cn/api/tina/workspace` 应返回 `401`。Edge Functions 的请求体上限为 1 MB。
+
+### 4. Docker 后端
 
 Docker 相关文件都在 [docker/](docker/)：`Dockerfile`、`Dockerfile.frontend`、`docker-compose.yml` 和 Nginx 配置。以下命令都在仓库根目录执行。`.dockerignore` 仍在仓库根目录，因为 Docker 构建上下文是仓库根目录。
 
@@ -159,7 +186,7 @@ docker compose -f docker/docker-compose.yml --env-file .env.production up -d --n
 
 MongoDB 数据保存在 `mongo_data` Volume 中，不会随着后端容器重建而丢失。后端服务监听服务器的 `4322` 端口，Worker 可以通过服务器公网入口转发 `/api/tina/*` 和 `/tina-island/*`。
 
-服务器上的 Caddy 可以参考 [docker/Caddyfile.example](docker/Caddyfile.example)，把 `api.example.com` 反向代理到 `127.0.0.1:4322`。不用 Caddy 时，可以用 Cloudflare Tunnel 把 `api.example.com` 指向 `http://127.0.0.1:4322`。
+服务器上的 HTTPS 接入可参考上一节的 Caddy 配置。使用 Cloudflare Tunnel 时，可将后端域名指向服务器上的 `http://127.0.0.1:4322`。
 
 查看状态和日志：
 
@@ -181,7 +208,7 @@ docker compose -f docker/docker-compose.yml --env-file .env.production exec -T m
 
 `MONGODB_URI` 中的用户名和密码如果包含 URI 保留字符，需要先进行 URL 编码。生产环境不要提交 `.env.production`。
 
-### 4. Docker 前端（可选）
+### 5. Docker 前端（可选）
 
 如果要在服务器上单独部署一个前端容器：
 
@@ -206,7 +233,7 @@ sudo docker load -i oas-images.tar
 docker compose -f docker/docker-compose.yml --env-file .env.production --profile frontend up -d --no-build
 ```
 
-### 5. 发布后的 Tina 索引
+### 6. 发布后的 Tina 索引
 
 文档合并到 GitHub 并完成 Cloudflare Pages 发布后，在包含对应发布版本的工作区执行：
 

@@ -1,4 +1,11 @@
-# Run Caddy on the host and keep the backend bound to 127.0.0.1:4322.
-api.example.com {
-	 reverse_proxy 127.0.0.1:4322
+# Used by docker-compose.https.yml on the backend host.
+tina.onmyojiautoscript.cn {
+	@tina path /api/tina/* /tina-island/*
+	handle @tina {
+		header Cache-Control "private, no-store"
+		reverse_proxy backend:4322
+	}
+	handle {
+		respond 404
+	}
 }
