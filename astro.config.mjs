@@ -56,11 +56,11 @@ export default defineConfig({
 			title: 'OnmyojiAutoScript',
 			description: '阴阳师小助手，一键托管。',
 			logo: {
-				src: './src/assets/logo-head.png',
+				src: './src/assets/logo-head.webp',
 				alt: 'OnmyojiAutoScript',
 				replacesTitle: false,
 			},
-			favicon: '/img/logo.ico',
+			favicon: '/img/favicon.png',
 			locales: {
 				root: { label: '简体中文', lang: 'zh-CN' },
 			},
