@@ -2,7 +2,7 @@
 
 ## 记录范围
 
-本文件记录 2026-11-23 至 2026-11-24 对 Cloudflare Worker、Node/Astro 后端和生产部署的修改。每次后续修改都要补充原因、验证结果和部署版本。
+本文件记录 2026-11-23 至 2026-12-02 对 Node/Astro 后端和生产部署的修改，包括早期 Cloudflare Worker 排查和后续 EdgeOne 迁移。每次后续修改都要补充原因、验证结果和部署版本。
 
 ## 已完成修改
 
@@ -19,6 +19,7 @@
 | 01:55 | 尝试将 Worker 的 `BACKEND_ORIGIN` 从 `nip.io` 主机名改为同一服务器的公网 IP | Worker 日志显示脚本本身没有异常，认证请求的 520/522 是边缘到 HTTP 源站这一跳产生。使用 IP 作为源站地址，排除 nip.io 主机名在 Cloudflare 回源路径中的额外解析差异 | Cloudflare 返回 403 / error code 1003，拒绝 Worker 直接回源到 IP，已恢复 `nip.io` 配置 |
 | 02:02 | Worker 改用服务器新建的 HTTPS quick tunnel 作为 `BACKEND_ORIGIN` | Worker 到公开 HTTP `nip.io:4322` 的 fetch 本身返回 Cloudflare 520，服务器虽记录 200，但 Worker 拿不到源站响应。HTTPS Tunnel 可直接把请求送到服务器本地 4322，并避开这条失败的 HTTP 回源路径 | Tunnel 的匿名 GraphQL 返回 401，Tina island 返回 200。Worker 认证 GraphQL、文章列表和文章 island 均返回 200 |
 | 02:07 | 在 WSL 的 Linux 文件系统重新执行 `pnpm build`，上传 `dist` 并重启 backend | `/mnt/d` 上的 WSL 安装遇到 Windows 文件权限错误，改用 `/home/neptine/oas-build` 完整安装依赖和构建，再上传生成的 37 MB `dist` | 构建成功。重启后管理后台文章标题、正文、预览、工作区和 PR 状态均正常，相关请求全部 200 |
+| 15:20 | 为静态站点准备大陆访问优化：logo/favicon 改用 WebP/压缩 PNG，Worker 对指纹化 `/_astro/` 资源和 favicon 设置长期浏览器缓存 | 首屏测量显示 logo/favicons 占用约 287 KB，且静态资源响应为 `max-age=0, must-revalidate`；减少重复下载并避免每次重新验证 | 本地 `pnpm build` 和 `wrangler deploy --dry-run` 通过；正式部署因本机 Wrangler OAuth 令牌过期且无法连接 Cloudflare 授权服务器，尚未发布 |
 
 ## 服务器端修改
 
@@ -52,9 +53,21 @@
 - 未登录 Worker GraphQL 请求稳定返回 401。
 - 正确 `application/x-tina-preview+json` 的 island 直连和 Worker 请求可返回 200。
 
-## 当前状态
+## 2026-11-24 状态快照
 
 - 本地分支比远程多 9 个提交，尚未推送。
 - 工作区需要保留本文件作为本轮变更记录。
 - Worker 使用 HTTPS quick tunnel 后，匿名 GraphQL 返回 401，登录态 GraphQL、文章列表、`docsTitle` 和 `docs` island 全部返回 200。文章编辑页显示 GitHub 已授权、草稿工作区和可用的 PR 按钮。下一次修改前先更新本记录，再进行单一、可回滚的改动。
-- 当前 `BACKEND_ORIGIN` 是 `launches-tourism-entrepreneur-contributing.trycloudflare.com`。它由服务器上的 quick tunnel 进程提供，服务器重启后需要重新启动该进程并同步更新 Worker 变量。
+- 当时的 Cloudflare Worker `BACKEND_ORIGIN` 是 `launches-tourism-entrepreneur-contributing.trycloudflare.com`。该 quick tunnel 地址后来失效。
+
+## 2026-12-02 EdgeOne 部署
+
+- 阿里云增加 Caddy 容器，使用既有 Docker 网络反代 Tina API。服务器无法从 Docker Hub 拉取镜像，改用已校验的 Caddy 2.11.9 官方二进制打包。Let's Encrypt 证书签发成功，服务器本机通过 HTTPS 调用 Tina 返回预期的匿名 `401`。
+- 阿里云公网对 `tina.onmyojiautoscript.cn` 返回 ICP 拦截页，EdgeOne 直连该源站返回 `502`。部署 `dpeij1bzlsjm`（Git `4b74caa`）暂时通过阿里云上的 Cloudflare Quick Tunnel 回源。公开首页返回 `200`，未登录的工作区接口返回 `401`。
+- 在 Tina 的 Edit in Admin 表单给《安装》补充一行描述，保存成功后点击 Pr。GitHub PR #7 已打开，目标是 `tina`，差异只有一行描述。可视化预览侧栏未完成验证。
+
+### 09:25–09:30 切换至阿里云直连和修复可视化预览
+
+- 公网重新验证 Tina 源站后，将 EdgeOne 的 `BACKEND_ORIGIN` 切回 `https://tina.onmyojiautoscript.cn`，生产部署 `dpj6evn9c6gv` 生效。停止专用于本次验证的 Quick Tunnel 服务。生产接口响应经过 Caddy，匿名调用返回 `401`。
+- EdgeOne 对 `/tina-island/*` 补转发 `X-Tina-Prime`、`X-Tina-Preview` 与 `Sec-Fetch-Site`，生产部署 `dpqmf7adyhym`（`1d636a4`）。后台侧栏成功加载字段，临时编辑标题验证 iframe 实时更新后恢复原值。跨站预览请求返回 `403`。
+- 在可视化侧栏保存《安装》的正式描述并重新提交审核。PR #7 只改动了一行描述，已通过 `4d74c1b` 合并到 `tina`。
