@@ -31,10 +31,13 @@ export async function ensurePublishedIndex() {
 	const { schema, graphql, lookup } = JSON.parse(
 		await readFile('tina/tina-lock.json', 'utf8'),
 	);
+	const mongoUri = process.env.MONGODB_URI;
+	if (!mongoUri) throw new Error('MONGODB_URI is required');
+
 	const adapter = new MongodbLevel({
 		collectionName: COLLECTION,
 		dbName: DB_NAME,
-		mongoUri: process.env.MONGODB_URI,
+		mongoUri,
 	});
 	const namespace = `published:${randomUUID()}`;
 	const index = createDatabase({

@@ -9,7 +9,7 @@
 - [x] A1.1 `pnpm install --offline --frozen-lockfile` 能应用 Tina patch，结果：`PASS`
 - [x] A1.2 `pnpm run build` 成功生成 Tina 管理页面和 Astro 服务端资源，结果：`PASS`
 - [x] A1.3 `pnpm-lock.yaml` 中的 patched dependency 与 `patches/tinacms@3.15.2.patch` 一致，结果：`PASS`
-- [ ] A1.4 TypeScript 全量检查，结果：`FAIL`（`pnpm exec tsc --noEmit` 受现有 Astro/Starlight 依赖类型不兼容影响，生产构建仍通过）
+- [x] A1.4 TypeScript 全量检查，结果：`PASS`（`pnpm typecheck` 无错误）
 
 ### A2. 静态页面与服务启动
 
@@ -136,7 +136,9 @@
 
 ## 执行记录
 
-后端测试使用唯一 UUID、真实本地 MongoDB 和 mock GitHub API，测试结束后自动清理测试数据。真实浏览器测试使用已登录 Tina 页面。Save 测试产生的临时提交已回退到上游基线，并通过 Clean 删除用户测试分支，远端分支当前不存在，临时 PR #1 已关闭。全量 `tsc --noEmit` 仍有仓库既有 Astro/Starlight 类型错误，未影响生产构建。
+运行 `pnpm test` 执行自动化测试。后端测试默认使用本地 MongoDB（`127.0.0.1:27017`），也可通过 `TEST_MONGODB_URI` 指定测试数据库。GitHub API 使用 mock，测试结束后清理本次测试的数据。全新检出时先运行 `pnpm build` 生成 Tina 和 Astro 类型，再运行 `pnpm typecheck`。
+
+下表中的历史浏览器测试使用已登录的 Tina 页面。Save 测试产生的临时提交已回退到上游基线，并通过 Clean 删除用户测试分支。临时 PR #1 已关闭。
 
 | 日期 | 范围 | 结果 | 证据 |
 | --- | --- | --- | --- |
@@ -149,6 +151,7 @@
 | 2026-11-21 | 自动化回归 | PASS | `pnpm exec tsx --test tests/*.test.ts` 共 18/18 通过。后端 12 项、GraphQL 操作识别 2 项、按钮权限 4 项 |
 | 2026-11-21 | TypeScript 全量检查 A1.4 | FAIL | 最近一次全量检查报 30 条既有 Astro/Starlight 类型错误，Tina、服务端、脚本和测试文件无新增诊断 |
 | 2026-11-21 | Chrome 可视化编辑、Save、Pr、Clean | PASS | 真实 Clerk 登录、MongoDB 和 GitHub。详见下方可视化编辑回归 |
+| 2026-12-02 | 自动化回归、类型检查和生产构建 | PASS | `pnpm test` 19/19 通过，`pnpm typecheck` 和 `pnpm build` 均成功 |
 
 ## 审查修复回归
 

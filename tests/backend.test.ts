@@ -260,11 +260,12 @@ describe('backend persistence and GitHub mapping', () => {
 
 	it('commits a single MDX edit without rewriting the surrounding formatting', async () => {
 		const id = `${userId}-mdx-formatting`;
-		const workspace = await createFixture(id, { baseSha: 'indexed-commit' });
+		const baseSha = 'a'.repeat(40);
+		const workspace = await createFixture(id, { baseSha });
 		const path = 'src/content/docs/user-manual/getting-started.mdx';
 		const original = "---\ntitle: '开始'\n---\n\n<div align=\"center\">\n\n# OAS\n\n</div>\n\n把一切都交给 OAS。\n\n- 功能一\n- 功能二\n";
 		const edited = "---\ntitle: 开始\n---\n\n<div align=\"center\">\n  # OAS\n</div>\n\n把一切都交给 OAS。1111\n\n* 功能一\n* 功能二\n";
-		const files: Record<string, string> = { [`/repos/${login}/${repo}/contents/${path}?ref=indexed-commit`]: original };
+		const files: Record<string, string> = { [`/repos/${login}/${repo}/contents/${path}?ref=${baseSha}`]: original };
 		const state: MockState = { requests: [], mode: 'commit', sha: 0, files };
 		globalThis.fetch = createGithubMock(state) as typeof fetch;
 		const result = await commitOps([{ op: 'put', path, content: edited }], workspace, {

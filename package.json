@@ -10,6 +10,8 @@
     "dev": "tinacms dev -c \"astro dev\"",
     "start": "tsx server.ts",
     "build": "node scripts/build.mjs",
+    "test": "node --import tsx --test \"tests/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
     "preview": "astro preview",
     "astro": "astro"
   },
@@ -44,6 +46,7 @@
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "typescript": "5.7.3"
   }
 }

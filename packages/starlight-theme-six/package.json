@@ -66,8 +66,8 @@
   },
   "devDependencies": {
     "@adrianub/eslint-config": "^0.0.4",
-    "@astrojs/starlight": "^0.35.2",
-    "astro": "^5.13.2",
+    "@astrojs/starlight": "^0.43.1",
+    "astro": "^7.3.6",
     "astro-eslint-parser": "^1.1.0",
     "bumpp": "^10.1.0",
     "eslint": "^9.15.0",
