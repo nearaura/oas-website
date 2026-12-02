@@ -7,6 +7,8 @@ const REQUEST_HEADERS = [
 	'x-request-id',
 ];
 
+const PREVIEW_REQUEST_HEADERS = ['sec-fetch-site', 'x-tina-preview', 'x-tina-prime'];
+
 const HOP_BY_HOP_HEADERS = [
 	'connection',
 	'keep-alive',
@@ -64,7 +66,10 @@ export async function proxyTinaRequest(context) {
 	}
 
 	const headers = new Headers();
-	for (const name of REQUEST_HEADERS) {
+	const names = url.pathname.startsWith('/tina-island/')
+		? [...REQUEST_HEADERS, ...PREVIEW_REQUEST_HEADERS]
+		: REQUEST_HEADERS;
+	for (const name of names) {
 		const value = request.headers.get(name);
 		if (value !== null) headers.set(name, value);
 	}
