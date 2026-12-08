@@ -33,6 +33,7 @@ const development = [
 	{ label: '异常', slug: 'development/exception' },
 	{ label: '装饰器', slug: 'development/decorators' },
 	{ label: '开发工具', slug: 'development/dev-tools' },
+	{ label: 'PyCharm 资源预览', slug: 'development/pycharm-assets' },
 	{ label: '游戏逻辑复用', slug: 'development/game-logic-reuse' },
 	{ label: '编写任务示例', slug: 'development/task-example' },
 ];

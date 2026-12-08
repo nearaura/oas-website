@@ -1,0 +1,77 @@
+---
+title: 'PyCharm 资源预览'
+---
+
+# PyCharm Assets Preview
+
+`./dev_tools/pycharm-assets/` 是一个 PyCharm 插件（ID `dev.onmyoji.assets.preview`，名称 `Onmyoji Assets`，当前版本 `0.1.0`）。它给 `assets.py` 里定义的资源加上快速文档和行内提示，把资源对应的截图直接显示在编辑器里，省去在 `assets/` 目录里按文件名翻图片。
+
+插件依赖 PyCharm 2026.2（构建号 `262`）和 Python 插件，只识别文件名恰好是 `assets.py` 的文件。
+
+## 安装
+
+安装包不在仓库里（`./dev_tools/pycharm-assets/build/` 被 git 忽略），先按文末的「重新构建」打一次包，得到 `build/onmyoji-assets-0.1.0.zip`。
+
+打开 **Settings → Plugins**，点右上角的齿轮选择 **Install Plugin from Disk**，选中那个 ZIP。
+
+![PyCharm 的 Plugins 设置页，齿轮菜单里的 Install Plugin from Disk](/images/development/pycharm-assets/install-from-disk.png)
+
+安装后按提示重启 IDE，再用 PyCharm 打开 OnmyojiAutoScript 的项目根目录即可生效。
+
+## 快速文档
+
+把光标放在资源名上按 `Ctrl+Q`，或鼠标悬停在资源名上，弹窗会显示：
+
+- 资源名和规则类型，例如 `I_I_ACCEPT · Image`；
+- 图片文件名和缩略图；`RuleList` 的图片列表最多预览前三张，超过时只提示总条数；
+- 该资源在 `assets.py` 里构造时传入的全部关键字参数，包括 `roi_front`、`roi_back`、`threshold`、`method`、`file` 等。
+
+![资源名的快速文档窗口，显示 gi_i_accept.png 的缩略图与 roi_front、roi_back、threshold、method、file 参数](/images/development/pycharm-assets/quick-documentation.png)
+
+:::note
+插件只接管 `Ctrl+Q`。想让鼠标悬停自动弹出，还需要在 **Settings → Editor → Code Editing → Quick Documentation** 里勾选 **Show quick documentation on hover**。
+:::
+
+## 行内提示
+
+内嵌提示紧跟在每个资源名之后。图片资源显示缩小后的缩略图，其他规则显示类型；滑动规则额外显示方向箭头，箭头由起始区域中心指向结束区域中心，共八个方向，两个中心重合时显示圆点 `·`。上图代码里的 `self.I_BF_SEARCH`、`self.I_UI_CONFIRM` 后面就是这类提示。
+
+## 支持的规则
+
+插件支持 `assets.py` 工具生成的六种构造函数：
+
+| 构造函数 | 快速文档标题 | 行内提示 |
+| --- | --- | --- |
+| `RuleImage` | `Image` | `Image` + 缩略图 |
+| `RuleClick` | `Click` | `Click` |
+| `RuleLongClick` | `Long click` | `Long click` |
+| `RuleSwipe` | `Swipe →` | `Swipe →`（八方向之一） |
+| `RuleOcr` | `OCR` | `OCR` |
+| `RuleList` | `List` | `List` + 首张缩略图（仅 `mode='image'`） |
+
+## 设置
+
+**Settings → Editor → Onmyoji Assets** 下有两个开关：
+
+- **Show asset previews in Quick Documentation**：快速文档里的预览，默认开启。
+- **Show inline hints beside asset names**：资源名后的行内提示，默认关闭。
+
+![Onmyoji Assets 的设置页，两个开关与悬停提示的帮助文字](/images/development/pycharm-assets/settings.png)
+
+配置保存在 IDE 的 `onmyoji-assets.xml` 中。切换内嵌提示后会重新触发高亮计算，不需要重启 IDE。
+
+## 识别范围
+
+- 资源名需匹配 `[ICOSL]+_[A-Z0-9_]+`，即 `I_` / `C_` / `O_` / `S_` / `L_` 前缀的模块级常量，赋值为上面六种构造函数之一；
+- 图片路径相对项目根目录解析，`./` 前缀会被去掉；包含 `..`、绝对路径或盘符的路径直接跳过，解析结果还必须落在项目目录内；
+- 索引未完成（dumb mode）时不做解析，避免卡住索引。
+
+## 重新构建
+
+在 Windows 上从项目根目录执行，把 `-PyCharmPath` 换成本机的 PyCharm 安装路径：
+
+```powershell
+./dev_tools/pycharm-assets/build.ps1 -PyCharmPath 'D:\ProgramFiles\JetBrains\PyCharm 2026.2.3'
+```
+
+脚本默认用 PyCharm 自带 JBR 里的 `javac` 编译（`--release 25`）。如果安装包里没有 `jbr/bin/javac.exe`，用 `-JdkPath` 指定本地 JDK 25。产物是一个标准插件 ZIP（`onmyoji-assets/lib/onmyoji-assets.jar`），打包前会先确认目标是 PyCharm 2026.2，并用目标 PyCharm 的安装包加载器校验 `plugin.xml`，校验通过后才更新 `build/` 目录下的 ZIP。
